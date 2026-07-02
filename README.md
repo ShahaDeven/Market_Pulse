@@ -77,12 +77,12 @@ flowchart TD
     UI -.->|read| AUDIT
 
     classDef entry fill:#e8f0fe,stroke:#4285f4,color:#000
-    classDef graph fill:#f2f0ff,stroke:#7c4dff,color:#000
+    classDef core fill:#f2f0ff,stroke:#7c4dff,color:#000
     classDef mcp fill:#fff4e5,stroke:#fb8c00,color:#000
     classDef pg fill:#e6f4ea,stroke:#34a853,color:#000
 
     class CLI,UI entry
-    class SUP,YA,SA,FA,CC,HITL,SYN graph
+    class SUP,YA,SA,FA,CC,HITL,SYN core
     class YMCP,SMCP,FMCP mcp
     class YDATA,AUDIT,MEMOS pg
 ```
