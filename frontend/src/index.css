@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/* Phase 0 scaffold: Tailwind v4 via @tailwindcss/vite. The real design system
+   (restrained palette, typographic hierarchy) is layered in at Phase 2 when the
+   streaming console UI is built. */
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}
