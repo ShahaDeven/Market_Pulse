@@ -81,5 +81,59 @@ services:
     tty: true
     restart: "no"      # launched on-demand by the agent, not long-running
 
+  # ---- Streaming console (FastAPI SSE backend + React app) ----
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    container_name: marketpulse-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Inside the compose network Postgres is reached at postgres:5432 — NOT
+      # the host's 5433 publish mapping that .env's DATABASE_URL uses.
+      DATABASE_URL: postgresql://marketpulse:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/marketpulse
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?ANTHROPIC_API_KEY must be set in .env}
+      SEC_EDGAR_USER_AGENT: ${SEC_EDGAR_USER_AGENT:?SEC_EDGAR_USER_AGENT must be set in .env}
+      FRED_API_KEY: ${FRED_API_KEY:?FRED_API_KEY must be set in .env}
+      # Optional observability. Unset => tracing is a graceful no-op.
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      # Region matters: keys are per-region, and a mismatch 401s. The SDK reads
+      # LANGFUSE_BASE_URL FIRST, then falls back to LANGFUSE_HOST, so forward
+      # both — set either one in .env (e.g. https://us.cloud.langfuse.com).
+      # An empty value is falsy and correctly falls through to the next.
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-https://cloud.langfuse.com}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      # Lets the agent spawn the sec-edgar / fred MCP servers (`docker run`)
+      # against the host daemon. Needed only for SEC/FRED queries. NOTE: this
+      # grants the container control of the host Docker daemon — drop this line
+      # if you only run Yelp-domain queries.
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "${API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    container_name: marketpulse-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+
 volumes:
   postgres_data:

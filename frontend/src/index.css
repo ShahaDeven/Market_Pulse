@@ -1,8 +1,28 @@
 @import "tailwindcss";
 
-/* Phase 0 scaffold: Tailwind v4 via @tailwindcss/vite. The real design system
-   (restrained palette, typographic hierarchy) is layered in at Phase 2 when the
-   streaming console UI is built. */
+/* ── "Signal in the noise" / Evaluation-Harness system ──────────────────────
+   Black Arrows palette (Hamilton 2020–21 Mercedes era). Curated, not a color
+   dump: purple = supervisor/brand, cyan = healthy/active/PASS, hi-viz = live /
+   attention / HITL, signal red = faults only. Mono for telemetry, sans for prose. */
+@theme {
+  --color-weave: #0a0a0a;        /* Exposed Weave Black — app bg */
+  --color-panel: #101216;        /* raised surface */
+  --color-panel-2: #161a20;      /* higher surface / inputs */
+  --color-line: #23272f;         /* hairline borders */
+  --color-line-bright: #333944;  /* emphasized borders */
+
+  --color-silver: #c2c8cf;       /* body text */
+  --color-silver-bright: #eceef1;/* headings */
+  --color-silver-dim: #7c828b;   /* labels / secondary */
+
+  --color-purple: #a96bff;       /* Imperial Purple — supervisor / brand */
+  --color-cyan: #00d7b6;         /* Petronas Cyan — active / PASS */
+  --color-hiviz: #ccff00;        /* High-Vis Yellow — live / attention / HITL */
+  --color-signal: #ff4d3d;       /* Signal Red — faults only */
+
+  --font-sans: "Segoe UI", ui-sans-serif, system-ui, Roboto, Helvetica, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
 
 :root {
   color-scheme: dark;
@@ -16,4 +36,35 @@ body,
 
 body {
   margin: 0;
+  background: var(--color-weave);
+  color: var(--color-silver);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* Faint telemetry grid — the "noise" the signal sits in. */
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* ── Motion: subtle, not flashy ─────────────────────────────────────────── */
+@keyframes mp-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+@keyframes mp-flow {
+  to { stroke-dashoffset: -12; }
+}
+@keyframes mp-breathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.mp-cursor { animation: mp-blink 1s step-start infinite; }
+.mp-flow { stroke-dasharray: 4 4; animation: mp-flow 0.6s linear infinite; }
+.mp-breathe { animation: mp-breathe 1.6s ease-in-out infinite; }
+
+/* Thin scrollbars that read as instrumentation, not chrome. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-bright) transparent;
 }

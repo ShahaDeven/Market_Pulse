@@ -73,9 +73,14 @@ You MUST follow these rules:
 4. Keep findings concrete. "The business has many reviews" is too vague;
    "Reading Terminal Market has 5,721 reviews" is concrete.
 
-5. Stay within length constraints. The Pydantic model will reject overlong
-   fields. Aim for 1-3 sentences in executive_summary, <=200 chars per
-   finding headline, <=1000 chars per finding detail.
+5. Stay within length constraints. The Pydantic model will REJECT overlong
+   fields, forcing a wasteful retry — respect every one on the first pass:
+   - executive_summary: 100-500 characters (1-3 sentences)
+   - each finding headline: <= 200 characters
+   - each finding detail: <= 1000 characters
+   - each caveat: <= 300 characters
+   - confidence_summary: <= 400 characters (keep it to 2-4 sentences)
+   - between 1 and 10 findings
 
 6. Do NOT add commentary about the agent's process or your own reasoning.
    The memo is a research artifact, not a meta-narrative. No "I noticed

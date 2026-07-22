@@ -29,6 +29,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
+from . import observability as obs
 from .events import EventType, RunFinished, sse
 from .graph_runtime import RunStatus, run_stream
 
@@ -137,11 +138,18 @@ async def stream_run(thread_id: str, request: Request) -> EventSourceResponse:
 
     else:  # FINISHED or ERROR: nothing to execute; send a terminal marker.
         finished_thread = thread_id
+        finished_url = await obs.trace_url_for(thread_id)
 
         async def already_done():
-            yield sse(EventType.RUN_FINISHED, RunFinished(threadId=finished_thread))
+            yield sse(EventType.RUN_FINISHED, RunFinished(threadId=finished_thread, langfuseTraceUrl=finished_url))
 
         return EventSourceResponse(already_done())
+
+    # Attach the Langfuse handler (no-op when unconfigured) and resolve the run's
+    # trace URL to surface in run.finished.
+    callbacks, metadata = obs.build_callback(thread_id)
+    extra_config = {"callbacks": callbacks, "metadata": metadata} if callbacks else None
+    trace_url = await obs.trace_url_for(thread_id)
 
     generator = run_stream(
         graph,
@@ -150,6 +158,8 @@ async def stream_run(thread_id: str, request: Request) -> EventSourceResponse:
         record,
         emit_run_started=emit_started,
         query=record.query,
+        extra_config=extra_config,
+        trace_url=trace_url,
     )
     return EventSourceResponse(generator)
 

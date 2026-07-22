@@ -7,7 +7,11 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
-    // Phase 1 will add a proxy for `/runs` -> http://127.0.0.1:8000 so the
-    // browser's EventSource can hit the FastAPI backend without CORS friction.
+    // Proxy the API so the browser's EventSource hits FastAPI same-origin (no
+    // CORS). SSE needs the streaming response passed through unbuffered.
+    proxy: {
+      '/runs': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+      '/health': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+    },
   },
 })

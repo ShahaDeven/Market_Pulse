@@ -69,6 +69,15 @@ def get_mcp_client() -> MultiServerMCPClient:
                     ],
                     "transport": "stdio",
                     "cwd": str(REPO_ROOT),
+                    # The MCP SDK spawns stdio servers with a MINIMAL environment
+                    # (mcp.client.stdio.DEFAULT_INHERITED_ENV_VARS — PATH, TEMP,
+                    # ...) and does NOT pass DATABASE_URL through. On a dev host
+                    # that was masked: the server calls load_dotenv() and finds
+                    # the repo .env. In a container there is no .env (secrets are
+                    # injected as environment), so the server had no DSN and every
+                    # tool call failed. Pass it explicitly — the SDK merges this
+                    # over the default environment, so PATH/uv still resolve.
+                    "env": {"DATABASE_URL": DATABASE_URL},
                 },
                 "sec-edgar": {
                     "command": "docker",

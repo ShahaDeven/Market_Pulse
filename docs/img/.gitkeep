@@ -1,0 +1,3 @@
+# Screenshots referenced by README.md:
+#   console-hitl.png    — the streaming console with the HITL approval card open
+#   langfuse-trace.png  — a Langfuse trace for one run (spans, cost, latency)

@@ -1,0 +1,49 @@
+# Keep the build context small and free of host-specific artifacts.
+# (Mirrors .gitignore, plus build outputs that must be rebuilt in-image.)
+
+.git/
+.gitignore
+
+# ---- Python ----
+.venv/
+venv/
+env/
+ENV/
+**/__pycache__/
+**/*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Node (rebuilt inside the frontend image) ----
+frontend/node_modules/
+frontend/dist/
+
+# ---- Secrets: injected via docker-compose environment, never baked in ----
+.env
+.env.*
+!.env.example
+
+# ---- Data (Yelp Open Dataset is ~10GB; loaded into Postgres separately) ----
+data/
+*.csv
+*.parquet
+yelp_dataset/
+pgdata/
+
+# ---- Logs / eval outputs ----
+*.log
+*.out
+logs/
+evals/results/
+evals/scored/
+
+# ---- IDE / OS / tooling ----
+.idea/
+.vscode/
+.claude/
+.DS_Store
+Thumbs.db

@@ -77,6 +77,15 @@ of entries:
   A backend running *inside* a container must mount the Docker socket
   (docker-out-of-docker) and have `uv`/`docker` on PATH. Decide the approach at
   Phase 5; don't pre-solve it.
+- **Per-run latency = MCP cold-start, not compute (perf, Phase 5-ish).** Each
+  sub-agent invocation cold-starts its MCP server: yelp `uv run python -m …`
+  (~20-25s incl. Haiku tool-selection) and fred/sec `docker run --rm …` (a fresh
+  container, ~35s). A full run is ~1 min, dominated by this + Anthropic API
+  round-trips — NOT local compute, so a GPU/faster box doesn't help. Real fix:
+  run the MCP servers as persistent, long-lived services (HTTP or a kept-warm
+  stdio session) instead of spawning one per call. Touches mcp_client.py + infra
+  — defer to the Phase 5 docker-compose design. (All LLM calls are Anthropic
+  API; the project does no local model inference.)
 
 ---
 

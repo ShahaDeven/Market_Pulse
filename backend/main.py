@@ -26,6 +26,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import config
+from . import observability as obs
 from .runs import router as runs_router
 
 log = structlog.get_logger(__name__)
@@ -115,11 +116,14 @@ async def lifespan(app: FastAPI):
     else:
         _build_memory_graph(app)
 
+    obs.init_observability()  # Langfuse if LANGFUSE_* keys are set; else no-op
+
     try:
         yield
     finally:
         if app.state.pool is not None:
             await app.state.pool.close()
+        obs.shutdown()
         log.info("backend_shutdown")
 
 

@@ -178,6 +178,26 @@ async def hitl_node(state: AgentState) -> dict:
         has_hint=bool(retry_hint),
     )
 
+    # Audit the human's decision (best-effort, like the other audit writes).
+    # Runs once, on resume — code after interrupt() only executes when the graph
+    # is resumed with Command(resume=...). The low-confidence agents that
+    # triggered this review are embedded, so this single row captures the whole
+    # HITL episode. (On native Windows this write fails silently against the
+    # Proactor loop, same as sub_agent_end/synthesis; it persists on Linux.)
+    try:
+        await write_event(
+            query_id=state.get("query_id"),
+            event_type="hitl_response",
+            actor="hitl",
+            payload={
+                "decision": decision,
+                "retry_hint": retry_hint,
+                "low_confidence_agents": state.get("hitl_low_confidence_agents") or [],
+            },
+        )
+    except Exception as exc:
+        log.warning("audit_log_write_failed", actor="hitl", error=str(exc))
+
     return {
         "hitl_decision": decision,
         "hitl_retry_hint": retry_hint,

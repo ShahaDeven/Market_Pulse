@@ -142,7 +142,7 @@ async def sec_agent_node(state: AgentState) -> dict:
             "sec_data": {
                 "results": [],
                 "note": "LLM did not request any tool calls for this query.",
-                "llm_text": getattr(response, "content", "")[:500],
+                "llm_text": getattr(response, "content", "")[:2000],
                 "confidence": 0.0,
                 "confidence_reason": "Sub-agent did not call any tools",
                 "data_quality_flags": ["no_tool_calls"],

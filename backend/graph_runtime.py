@@ -277,15 +277,22 @@ async def run_stream(
     *,
     emit_run_started: bool,
     query: str | None = None,
+    extra_config: dict[str, Any] | None = None,
+    trace_url: str | None = None,
 ) -> AsyncIterator[dict[str, str]]:
     """Execute (or resume) the graph, yielding SSE contract events.
 
     On `__interrupt__`: emit hitl.interrupt, stash it on the record, mark the
     run INTERRUPTED, and return — the SSE stream closes with state checkpointed.
-    On normal completion: emit run.finished and mark FINISHED. On failure: emit
-    an error event and mark ERROR.
+    On normal completion: emit run.finished (with the Langfuse trace URL) and
+    mark FINISHED. On failure: emit an error event and mark ERROR.
+
+    `extra_config` (callbacks + metadata, e.g. the Langfuse handler) is merged
+    into the astream config; `trace_url` is surfaced in run.finished.
     """
-    config = {"configurable": {"thread_id": thread_id}}
+    config: dict[str, Any] = {"configurable": {"thread_id": thread_id}}
+    if extra_config:
+        config.update(extra_config)
 
     if emit_run_started:
         yield sse(EventType.RUN_STARTED, RunStarted(threadId=thread_id, query=query or ""))
@@ -312,7 +319,7 @@ async def run_stream(
                     yield event
 
         record.status = RunStatus.FINISHED
-        yield sse(EventType.RUN_FINISHED, RunFinished(threadId=thread_id))
+        yield sse(EventType.RUN_FINISHED, RunFinished(threadId=thread_id, langfuseTraceUrl=trace_url))
 
     except Exception as exc:  # noqa: BLE001 — surface any run failure to the client
         record.status = RunStatus.ERROR
