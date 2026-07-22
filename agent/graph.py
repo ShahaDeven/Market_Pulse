@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Literal
 
 import structlog
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
@@ -250,11 +251,20 @@ def _route_from_supervisor(state: AgentState) -> Literal[
     return "end"
 
 
-def build_graph():
+def build_graph(checkpointer: BaseCheckpointSaver | None = None):
     """Construct and compile the MarketPulse StateGraph.
 
     Returns the compiled graph, ready for .ainvoke() or .astream() with
     an initial AgentState.
+
+    Args:
+        checkpointer: durable state store enabling interrupt()/resume. Defaults
+            to an in-process MemorySaver, which is adequate for the
+            single-process CLI and the Streamlit reviewer UI. The FastAPI
+            backend injects an AsyncPostgresSaver so a run can be interrupted in
+            one HTTP request and resumed in another (see
+            backend/graph_runtime.py). Passing a checkpointer here does NOT
+            change any node, prompt, routing edge, or threshold.
     """
     graph = StateGraph(AgentState)
 
@@ -313,10 +323,13 @@ def build_graph():
     graph.add_edge("synthesize", END)
 
     # A checkpointer is REQUIRED for interrupt() to actually pause and for the
-    # graph to be resumable via Command(resume=...). MemorySaver keeps state
-    # in-process only — adequate for a single-process CLI; cross-process HITL
-    # (e.g. a Streamlit reviewer UI) would need a durable checkpointer.
-    checkpointer = MemorySaver()
+    # graph to be resumable via Command(resume=...). Callers that need durable,
+    # cross-request resume (the FastAPI backend) inject an AsyncPostgresSaver;
+    # when none is given we fall back to an in-process MemorySaver, which keeps
+    # state in-process only — adequate for the single-process CLI and the
+    # Streamlit reviewer UI.
+    if checkpointer is None:
+        checkpointer = MemorySaver()
     return graph.compile(checkpointer=checkpointer)
 
 

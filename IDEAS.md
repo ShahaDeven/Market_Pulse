@@ -31,6 +31,44 @@ of entries:
   upgrade could stream the synthesis LLM's actual tokens via `astream_events`
   if a more authentic live feel is wanted.
 
+### Phase 1 notes (streaming backend)
+
+- **Live per-tool streaming (deliberate Phase 1 tradeoff).** The SSE layer
+  drives the graph with `astream(stream_mode="updates")`, so a sub-agent's
+  `tool.called`/`tool.result` events arrive together when its node completes,
+  not live as each tool runs. Fine for single-round sub-agents; upgrade to
+  `astream_events` (`on_tool_start`/`on_tool_end`) later if per-tool timing is
+  wanted. See [backend/graph_runtime.py](backend/graph_runtime.py).
+- **Resume "edit" semantics (Phase 3).** `POST /resume` accepts
+  `{decision, editedContent}`; Phase 1 maps `editedContent` -> the graph's
+  `retry_hint` and supports approve/reject/retry. Phase 3 adds a true "edit the
+  low-confidence output" action reflected in the memo + audit log — which also
+  reconciles the UI's Approve/Reject/**Edit** model with the graph's
+  approve/reject/**retry** model.
+- **In-process run registry (multi-worker limit).** `backend/runs.py` keeps run
+  metadata (query, status, parked interrupt event) in `app.state.runs`. The
+  graph *state* is durable in Postgres via the checkpointer, but this registry
+  is per-process — a multi-worker backend would need it in Postgres too. Out of
+  scope for the single-backend docker-compose finish line.
+- **Native-Windows event-loop conflict → MemorySaver fallback (verified).**
+  `AsyncPostgresSaver` (async psycopg) requires the `SelectorEventLoop`; the
+  agent's MCP servers are stdio subprocesses and `anyio.open_process` requires
+  the `ProactorEventLoop`. The graph must run on Proactor for MCP, so on
+  `sys.platform == "win32"` the backend uses an in-process `MemorySaver`
+  (single-process interrupt/resume still works; audit_log/memo psycopg writes
+  are best-effort and fail silently on Proactor — existing behavior). Durable
+  Postgres checkpointing engages automatically on Linux (docker-compose finish
+  line), where the default loop does both. Override with
+  `MARKETPULSE_CHECKPOINTER=postgres|memory`. See
+  [backend/main.py](backend/main.py) `_checkpointer_kind`.
+  - *Upgrade path for durable Postgres on Windows too:* run the AsyncPostgresSaver
+    on a dedicated Selector-loop background thread and forward the checkpointer's
+    async calls to it via `run_coroutine_threadsafe`, while the graph + MCP run
+    on the Proactor loop. Non-trivial (async-generator `alist`, cross-loop
+    futures, serde) — only worth it if durable checkpointing on native Windows
+    dev becomes a hard requirement. Empirically ruled out the cheaper routes:
+    sync `PostgresSaver` + async `astream` raises `NotImplementedError`.
+
 ## Out of scope (do not build now)
 
 - **docker-compose backend containerization wrinkle (Phase 5, needs a design
