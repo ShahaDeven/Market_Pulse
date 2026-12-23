@@ -52,21 +52,7 @@ Env vars are documented in `.env.example`; Langfuse keys are optional.
 
 ## Folder structure
 ARCHITECTURE.md has the design decisions (ADRs), but predates the console and the
-current evals; where it disagrees with the README or the code, trust those. Top level:
-- agent/ — LangGraph orchestration: `supervisor.py`, `sub_agents/`, `confidence.py`,
-  `synthesize.py`, wired together in `graph.py`
-- backend/ — FastAPI: `runs.py` (endpoints), `graph_runtime.py` (graph → SSE events),
-  `events.py` (event contract), `observability.py` (Langfuse)
-- frontend/ — React console; `hooks/useRun.ts` drives a run
-- mcp_servers/yelp_events_mcp/ — our custom MCP server
-- mcp_servers/third_party/ — config for community servers (not source)
-- reviewer_ui/ — Streamlit app (fallback)
-- db/schema/ — numbered SQL migration files
-- scripts/ — one-off data loaders
-- evals/ — `golden_memos/` (6 YAML goldens), `runner.py`, `scorer.py`
-- tests/ — backend stream tests
-- docker/ — Dockerfiles + nginx config
-- docker-compose.yml — service orchestration at root
+current evals; where it disagrees with the README or the code, trust those.
 - IDEAS.md — parking lot for deferred work
 
 ## How a run works
